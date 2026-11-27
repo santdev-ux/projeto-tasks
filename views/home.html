@@ -2,91 +2,58 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mapa do Campus · IFRN São Gonçalo do Amarante</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mapa Interativo — IFRN Campus São Gonçalo do Amarante</title>
   <link rel="stylesheet" href="/css/mapa.css">
 </head>
 <body>
-  <header class="topo">
-    <h1>IFRN · Campus São Gonçalo do Amarante</h1>
-    <div class="topo-acoes">
-      <span id="relogio" title="Horário de Natal/RN"></span>
-      <button type="button" id="zoom-menos" aria-label="Diminuir mapa">−</button>
-      <button type="button" id="zoom-mais" aria-label="Aumentar mapa">+</button>
-      <button type="button" id="zoom-reset">Ajustar</button>
-      <span id="usuario"></span>
+  <aside class="menu-flutuante" id="menu-flutuante">
+    <div class="menu-cabecalho">
+      <button type="button" class="btn-icone" id="btn-toggle-menu" title="Recolher/Expandir menu">☰</button>
+      <div class="menu-titulo">
+        <strong>IFRN - SGA</strong>
+        <small id="relogio-campus">Campus São Gonçalo</small>
+      </div>
       <a href="/logout" class="sair">Sair</a>
     </div>
-  </header>
 
-  <main class="layout">
-    <section class="mapa-area" aria-label="Mapa do campus">
-      <div class="mapa" id="mapa">
-        <img src="/img/campus.jpg" alt="Mapa do campus com blocos, ginásio, piscina e quadras" draggable="false">
+    <div class="menu-corpo">
+      <div class="usuario-barra">
+        <span>Olá, <strong id="nome-usuario">Usuário</strong></span>
+        <div class="zoom-controles">
+          <button type="button" id="zoom-out" title="Diminuir zoom">-</button>
+          <button type="button" id="zoom-reset" title="Resetar zoom">Ajustar</button>
+          <button type="button" id="zoom-in" title="Aumentar zoom">+</button>
+        </div>
       </div>
-    </section>
 
-    <aside class="painel">
-      <div class="legenda" aria-label="Legenda">
-        <span><i class="dot" data-estado="livre"></i>Livre</span>
-        <span><i class="dot" data-estado="ocupado"></i>Ocupado</span>
-        <span><i class="dot" data-estado="sem"></i>Sem horário</span>
-        <span><i class="dot" data-estado="planta"></i>Planta interna</span>
-        <span><i class="dot" data-estado="info"></i>Informações</span>
+      <div class="legenda">
+        <span><i class="dot" data-estado="livre"></i> Livre</span>
+        <span><i class="dot" data-estado="ocupado"></i> Ocupado</span>
+        <span><i class="dot" data-estado="sem"></i> Info / Planta</span>
       </div>
-      <p class="dica-uso">Passe o mouse sobre o nome de um local para ver se está ocupado. Clique para abrir a descrição completa.</p>
-      <h2 class="titulo-lista">Agora no campus</h2>
-      <ul id="lista" class="lista"></ul>
-    </aside>
+
+      <p class="dica-uso">
+        Passe o mouse sobre um local no mapa para ver o status. Clique para detalhes ou horários.
+      </p>
+
+      <h3 class="titulo-lista">Ambientes do Campus</h3>
+      <ul class="lista" id="lista-locais"></ul>
+    </div>
+  </aside>
+
+  <main class="mapa-viewport" id="mapa-viewport">
+    <div class="mapa-palco" id="mapa-palco">
+      <img id="mapa-img" src="/img/campus.jpg" alt="Mapa do IFRN Campus São Gonçalo do Amarante">
+    </div>
   </main>
 
-  <dialog id="dlg-detalhe" aria-labelledby="det-titulo">
-    <header class="dlg-topo">
-      <h2 id="det-titulo"></h2>
-      <button type="button" id="det-fechar">Fechar</button>
-    </header>
-    <div id="ficha" class="ficha"></div>
-  </dialog>
-
-  <dialog id="dlg-planta">
-    <header class="dlg-topo">
-      <h2 id="pl-titulo"></h2>
-      <button type="button" id="pl-fechar">Fechar</button>
-    </header>
-    <div class="planta-corpo">
-      <img id="pl-img" alt="" hidden>
-      <p id="pl-vazio" hidden>A planta interna deste local ainda não foi adicionada.<br>
-        Coloque a imagem em <code>public/img/plantas/</code> e informe o caminho em <strong>Editar</strong>.</p>
+  <dialog id="dlg-local">
+    <div class="dlg-topo">
+      <h2 id="dlg-titulo">Detalhes do Local</h2>
+      <button type="button" id="btn-fechar-dlg" title="Fechar">✕</button>
     </div>
-  </dialog>
-
-  <dialog id="dlg-editar">
-    <form id="form-editar">
-      <h2 id="ed-titulo"></h2>
-      <label>Tipo de local
-        <select id="ed-tipo">
-          <option value="descricao">Somente descrição (sem horário)</option>
-          <option value="horario">Com horários de ocupação</option>
-          <option value="planta">Com planta interna</option>
-        </select>
-      </label>
-      <label>Descrição
-        <textarea id="ed-desc" rows="4" maxlength="1000" placeholder="Ex.: o que há neste local, regras de uso, contato…"></textarea>
-      </label>
-      <label id="ed-planta-wrap">Caminho da planta interna
-        <input id="ed-planta" type="text" placeholder="/img/plantas/bloco-a.png">
-      </label>
-      <fieldset id="ed-horarios-wrap">
-        <legend>Horários de ocupação (quando o local está em uso)</legend>
-        <div id="ed-dias"></div>
-      </fieldset>
-      <label class="check"><input type="checkbox" id="ed-ativo"> Local ativo (aparece no mapa)</label>
-      <p id="ed-erro" class="erro" role="alert" hidden></p>
-      <div class="botoes">
-        <button type="button" id="ed-cancelar">Cancelar</button>
-        <button type="submit" class="primario" id="ed-salvar">Salvar</button>
-      </div>
-    </form>
+    <div class="ficha" id="dlg-corpo"></div>
   </dialog>
 
   <script src="/js/mapa.js"></script>

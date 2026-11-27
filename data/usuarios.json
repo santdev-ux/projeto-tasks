@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "nome": "Gabriel Lucas",
+    "email": "sgabriel007mz@gmail.com",
+    "senha_hash": "scrypt$8b1c630230dd711cc87766170692d08e$44594e10c261fad1a60e6745b99cefffcc0814f21cfb21b7a52bf9d3d070a44813b7f903733b5efe4bf01a3785314a930d3a1bb5698bb2156799484e37149b83"
+  },
+  {
+    "nome": "Prof. Gabriel",
+    "usuario": "sgabriel007mz@gmail.com",
+    "senhaHash": "$2b$10$E/IH7SW.FaGmBHOZhpoCtOoHLVTGITlpIhBkimLX.3m3C2mi8I3NO",
+    "role": "professor"
+  },
+  {
+    "nome": "Gabriel Lucas",
+    "usuario": "20231164010008",
+    "senhaHash": "$2b$10$ts4l.IV.GkWL8XTzkiCHMen1sarQibEGPun0vnhLE9YQLpslLD53y",
+    "role": "aluno"
+  }
+]

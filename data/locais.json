@@ -1,0 +1,240 @@
+[
+  {
+    "id": "portaria",
+    "nome": "PORTARIA",
+    "tipo": "descricao",
+    "descricao": "Entrada principal e controle de acesso do IFRN Campus São Gonçalo do Amarante.",
+    "ativo": true,
+    "x": 89.2,
+    "y": 10.1
+  },
+  {
+    "id": "bloco-a",
+    "nome": "BLOCO A",
+    "tipo": "bloco",
+    "descricao": "Bloco administrativo, coordenações, laboratórios e Salas 01 a 09.",
+    "ativo": true,
+    "x": 42.6,
+    "y": 14.3,
+    "salas": [
+      {
+        "id": "sala-01",
+        "nome": "Sala 01",
+        "grade": {
+          "Seg_13:00-13:45": {
+            "materia": "Matemática",
+            "professor": "Prof. Gabriel",
+            "atualizadoPor": "sgabriel007mz@gmail.com"
+          },
+          "Seg_13:45-14:30": {
+            "materia": "Matemática",
+            "professor": "Prof. Gabriel",
+            "atualizadoPor": "sgabriel007mz@gmail.com"
+          },
+          "Seg_14:45-15:30": {
+            "materia": "Matemática",
+            "professor": "Prof. Gabriel",
+            "atualizadoPor": "sgabriel007mz@gmail.com"
+          },
+          "Sex_13:00-13:45": {
+            "materia": "Matemática",
+            "professor": "Prof. Gabriel",
+            "atualizadoPor": "sgabriel007mz@gmail.com"
+          },
+          "Sex_13:45-14:30": {
+            "materia": "Matemática",
+            "professor": "Prof. Gabriel",
+            "atualizadoPor": "sgabriel007mz@gmail.com"
+          },
+          "Sex_14:45-15:30": {
+            "materia": "Matemática",
+            "professor": "Prof. Gabriel",
+            "atualizadoPor": "sgabriel007mz@gmail.com"
+          }
+        }
+      },
+      {
+        "id": "sala-02",
+        "nome": "Sala 02",
+        "grade": {}
+      },
+      {
+        "id": "sala-03",
+        "nome": "Sala 03",
+        "grade": {}
+      },
+      {
+        "id": "sala-04",
+        "nome": "Sala 04",
+        "grade": {}
+      },
+      {
+        "id": "sala-05",
+        "nome": "Sala 05",
+        "grade": {}
+      },
+      {
+        "id": "sala-06",
+        "nome": "Sala 06",
+        "grade": {}
+      },
+      {
+        "id": "sala-07",
+        "nome": "Sala 07",
+        "grade": {}
+      },
+      {
+        "id": "sala-08",
+        "nome": "Sala 08",
+        "grade": {}
+      },
+      {
+        "id": "sala-09",
+        "nome": "Sala 09",
+        "grade": {}
+      }
+    ]
+  },
+  {
+    "id": "biblioteca",
+    "nome": "BIBLIOTECA",
+    "tipo": "descricao",
+    "descricao": "Acervo bibliográfico, cabines de estudo individual e salas de estudo em grupo. Funcionamento de segunda a sexta, das 07h30 às 21h00.",
+    "ativo": true,
+    "x": 91.5,
+    "y": 24.9
+  },
+  {
+    "id": "estacionamento",
+    "nome": "ESTACIONAMENTO",
+    "tipo": "descricao",
+    "descricao": "Estacionamento interno para servidores, visitantes e estudantes.",
+    "ativo": true,
+    "x": 74.5,
+    "y": 29
+  },
+  {
+    "id": "trevo",
+    "nome": "TREVO",
+    "tipo": "descricao",
+    "descricao": "Área de convivência e acesso aos blocos e área esportiva.",
+    "ativo": true,
+    "x": 93.7,
+    "y": 39.2
+  },
+  {
+    "id": "bloco-b",
+    "nome": "BLOCO B",
+    "tipo": "bloco",
+    "descricao": "Bloco acadêmico com Salas 10 a 15 e laboratórios de ensino.",
+    "ativo": true,
+    "x": 50.2,
+    "y": 51,
+    "salas": [
+      {
+        "id": "sala-10",
+        "nome": "Sala 10",
+        "grade": {}
+      },
+      {
+        "id": "sala-11",
+        "nome": "Sala 11",
+        "grade": {}
+      },
+      {
+        "id": "sala-12",
+        "nome": "Sala 12",
+        "grade": {}
+      },
+      {
+        "id": "sala-13",
+        "nome": "Sala 13",
+        "grade": {}
+      },
+      {
+        "id": "sala-14",
+        "nome": "Sala 14",
+        "grade": {}
+      },
+      {
+        "id": "sala-15",
+        "nome": "Sala 15",
+        "grade": {}
+      }
+    ]
+  },
+  {
+    "id": "piscina",
+    "nome": "PISCINA",
+    "tipo": "grade_esporte",
+    "descricao": "Piscina semi-olímpica para aulas de Educação Física e projetos esportivos (até 16h30).",
+    "ativo": true,
+    "x": 86.2,
+    "y": 72.1,
+    "grade": {}
+  },
+  {
+    "id": "sala-musica",
+    "nome": "SALA DE MÚSICA",
+    "tipo": "descricao",
+    "descricao": "Espaço dedicado a ensaios, instrumentos e aulas de artes musicais.",
+    "ativo": true,
+    "x": 72.8,
+    "y": 76.2
+  },
+  {
+    "id": "sala-artes-marciais",
+    "nome": "SALA DE ARTES MARCIAIS",
+    "tipo": "descricao",
+    "descricao": "Tatame e espaço para práticas de lutas e artes marciais.",
+    "ativo": true,
+    "x": 72.5,
+    "y": 80.3
+  },
+  {
+    "id": "sala-ed-fisica",
+    "nome": "SALA DE ED. FÍSICA",
+    "tipo": "descricao",
+    "descricao": "Coordenação de Educação Física e guarda de materiais esportivos.",
+    "ativo": true,
+    "x": 93.8,
+    "y": 81.3
+  },
+  {
+    "id": "sala-artes-visuais",
+    "nome": "SALA DE ARTES VISUAIS",
+    "tipo": "descricao",
+    "descricao": "Ateliê e sala para atividades de desenho, pintura e artes visuais.",
+    "ativo": true,
+    "x": 71.5,
+    "y": 84.5
+  },
+  {
+    "id": "ginasio",
+    "nome": "GINÁSIO",
+    "tipo": "grade_esporte",
+    "descricao": "Ginásio poliesportivo coberto do campus (atividades até 16h30).",
+    "ativo": true,
+    "x": 85.4,
+    "y": 88.6,
+    "grade": {}
+  },
+  {
+    "id": "society",
+    "nome": "SOCIETY",
+    "tipo": "descricao",
+    "descricao": "Campo society (atualmente inativo).",
+    "ativo": false,
+    "x": 45,
+    "y": 66
+  },
+  {
+    "id": "campo-futebol",
+    "nome": "CAMPO DE FUTEBOL",
+    "tipo": "descricao",
+    "descricao": "Campo de futebol e pista de atletismo (atualmente inativo).",
+    "ativo": false,
+    "x": 38,
+    "y": 85
+  }
+]

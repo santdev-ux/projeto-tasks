@@ -1,130 +1,215 @@
+require('dotenv').config();
 const express = require('express');
 const session = require('express-session');
+const bcrypt = require('bcryptjs');
+const fs = require('fs');
 const path = require('path');
-const { getPool } = require('./routes/banco');
-const usuarios = require('./routes/usuarios');
-const { limitar } = require('./routes/limite');
 
 const app = express();
-const PORT = process.env.PORT || 3000; // o Render define PORT; localmente cai em 3000
+const PORT = process.env.PORT || 3000;
 
-// O Render fica atrás de um proxy HTTPS; necessário para o cookie "secure" e para req.ip
-app.set('trust proxy', 1);
+const DATA_DIR = path.join(__dirname, 'data');
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const VIEWS_DIR = path.join(__dirname, 'views');
+const USERS_FILE = path.join(DATA_DIR, 'usuarios.json');
+const LOCAIS_FILE = path.join(DATA_DIR, 'locais.json');
 
-// Sessões: com DATABASE_URL ficam no PostgreSQL (sobrevivem a reinícios do Render);
-// sem ela (dev local) ficam em memória.
-let store;
-const pool = getPool();
-if (pool) {
-  const PgSession = require('connect-pg-simple')(session);
-  store = new PgSession({ pool, createTableIfMissing: true });
+if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+if (!fs.existsSync(USERS_FILE)) fs.writeFileSync(USERS_FILE, '[]', 'utf8');
+
+function lerJSON(caminho) {
+  return JSON.parse(fs.readFileSync(caminho, 'utf8'));
 }
-usuarios.iniciar().catch((e) => console.error('[usuarios] falha ao iniciar:', e));
 
+function salvarJSON(caminho, dados) {
+  fs.writeFileSync(caminho, JSON.stringify(dados, null, 2), 'utf8');
+}
+
+app.use(express.static(PUBLIC_DIR));
+app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+
 app.use(session({
-  store,
-  secret: process.env.SESSION_SECRET,
+  secret: process.env.SESSION_SECRET || 'segredo-ifrn-sga',
   resave: false,
   saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: 'lax', secure: 'auto', maxAge: 1000 * 60 * 60 * 8 }, // 8 h
+  cookie: { maxAge: 1000 * 60 * 60 * 8 }
 }));
-app.use(express.static(path.join(__dirname, 'public')));
 
-const view = (nome) => path.join(__dirname, 'views', nome + '.html');
-
-// Bloqueia páginas para quem não está logado
 function exigirLogin(req, res, next) {
-  if (req.session.usuario) {
-    res.set('Cache-Control', 'no-store'); // o botão Voltar não reabre a página após sair
-    return next();
+  if (!req.session.usuario) return res.redirect('/login');
+  next();
+}
+
+function exigirAdmin(req, res, next) {
+  if (!req.session.usuario || req.session.usuario.role !== 'admin') {
+    return res.status(403).json({ erro: 'Acesso restrito a administradores.' });
   }
+  next();
+}
+
+function exigirProfessorOuAdmin(req, res, next) {
+  const role = req.session.usuario?.role;
+  if (role !== 'admin' && role !== 'professor') {
+    return res.status(403).json({ erro: 'Acesso restrito a professores e administradores.' });
+  }
+  next();
+}
+
+// Rotas de páginas HTML dentro de /views
+app.get('/', (req, res) => {
+  if (req.session.usuario) return res.redirect('/mapa');
   res.redirect('/login');
-}
-
-// Cria uma sessão nova (evita fixação de sessão) já com o usuário dentro
-function iniciarSessao(req, usuario, cb) {
-  req.session.regenerate((err) => {
-    if (err) return cb(err);
-    req.session.usuario = usuario;
-    req.session.save(cb);
-  });
-}
-
-const limiteLogin = limitar({ max: 40, janelaMs: 15 * 60 * 1000, excedeu: (req, res) => res.redirect('/login?erro=2') });
-const limiteCadastro = limitar({ max: 30, janelaMs: 60 * 60 * 1000 });
-
-// ---------- API ----------
-app.use('/api/locais', require('./routes/locais'));
-
-app.get('/api/eu', (req, res) => {
-  if (!req.session.usuario) return res.status(401).json({ erro: 'Faça login para continuar.' });
-  const { nome, email, papel } = req.session.usuario;
-  res.set('Cache-Control', 'no-store');
-  res.json({ nome, email, papel });
 });
-
-// ---------- Entrada, login e cadastro ----------
-app.get('/', (req, res) => res.redirect('/login'));
 
 app.get('/login', (req, res) => {
-  if (req.session.usuario) return res.redirect('/home');
-  res.sendFile(view('login'));
+  res.sendFile(path.join(VIEWS_DIR, 'login.html'));
 });
 
-app.post('/login', limiteLogin, async (req, res) => {
-  const email = String(req.body.email || '').trim();
-  const senha = String(req.body.senha || '');
-  try {
-    let usuario = null;
-    const adminEmail = process.env.LOGIN_EMAIL;
-    if (adminEmail && email.toLowerCase() === adminEmail.toLowerCase() && senha === process.env.LOGIN_SENHA) {
-      usuario = { email: adminEmail, nome: 'Administrador', papel: 'admin' }; // conta do .env
-    } else {
-      const u = await usuarios.autenticar(email, senha); // contas cadastradas
-      if (u) usuario = { email: u.email, nome: u.nome, papel: 'usuario' };
-    }
-    if (!usuario) return res.redirect('/login?erro=1');
-    iniciarSessao(req, usuario, (err) => res.redirect(err ? '/login?erro=1' : '/home'));
-  } catch (e) {
-    console.error(e);
-    res.redirect('/login?erro=1');
+app.post('/login', (req, res) => {
+  const usuarioInput = (req.body.usuario || req.body.email || '').trim().toLowerCase();
+  const senha = req.body.senha || '';
+
+  const adminUser = (process.env.ADMIN_USER || '').trim().toLowerCase();
+  if (usuarioInput === adminUser && senha === process.env.ADMIN_PASS) {
+    req.session.usuario = { nome: 'Administrador', usuario: process.env.ADMIN_USER, role: 'admin' };
+    return res.redirect('/mapa');
   }
+
+  const usuarios = lerJSON(USERS_FILE);
+  const encontrado = usuarios.find(u => (u.usuario || '').trim().toLowerCase() === usuarioInput);
+
+  if (!encontrado || !bcrypt.compareSync(senha, encontrado.senhaHash)) {
+    return res.redirect('/login?erro=1');
+  }
+
+  req.session.usuario = {
+    nome: encontrado.nome,
+    usuario: encontrado.usuario,
+    role: encontrado.role || 'aluno'
+  };
+  res.redirect('/mapa');
 });
 
 app.get('/cadastro', (req, res) => {
-  if (req.session.usuario) return res.redirect('/home');
-  res.sendFile(view('cadastro'));
+  res.sendFile(path.join(VIEWS_DIR, 'cadastro.html'));
 });
 
-app.post('/cadastro', limiteCadastro, async (req, res) => {
-  try {
-    const dados = usuarios.validarCadastro(req.body || {});
-    if (dados.email === String(process.env.LOGIN_EMAIL || '').toLowerCase()) {
-      return res.status(409).json({ erro: 'Este e-mail já está cadastrado.' });
-    }
-    const u = await usuarios.criar(dados);
-    iniciarSessao(req, { email: u.email, nome: u.nome, papel: 'usuario' }, (err) => {
-      if (err) return res.status(500).json({ erro: 'Conta criada, mas não foi possível entrar. Faça login.' });
-      res.status(201).json({ ok: true, destino: '/home' });
-    });
-  } catch (e) {
-    if (!e.status) console.error(e);
-    res.status(e.status || 500).json({ erro: e.status ? e.message : 'Erro ao cadastrar. Tente novamente.' });
+app.post('/cadastro', (req, res) => {
+  const nome = (req.body.nome || '').trim();
+  const usuario = (req.body.usuario || req.body.email || '').trim().toLowerCase();
+  const senha = req.body.senha || '';
+  const perfil = req.body.perfil || 'aluno';
+  const codigoProfessor = (req.body.codigoProfessor || '').trim();
+
+  if (!nome || !usuario || !senha) {
+    return res.redirect('/cadastro?erro=campos');
   }
+
+  let role = 'aluno';
+  if (perfil === 'professor') {
+    const codigoValido = (process.env.CODIGO_PROFESSOR || 'PROF2026').trim();
+    if (codigoProfessor !== codigoValido) {
+      return res.redirect('/cadastro?erro=codigo');
+    }
+    role = 'professor';
+  }
+
+  const usuarios = lerJSON(USERS_FILE);
+  const adminUser = (process.env.ADMIN_USER || '').trim().toLowerCase();
+  if (usuario === adminUser || usuarios.some(u => (u.usuario || '').trim().toLowerCase() === usuario)) {
+    return res.redirect('/cadastro?erro=existente');
+  }
+
+  usuarios.push({
+    nome,
+    usuario,
+    senhaHash: bcrypt.hashSync(senha, 10),
+    role
+  });
+
+  salvarJSON(USERS_FILE, usuarios);
+  req.session.usuario = { nome, usuario, role };
+  res.redirect('/mapa');
 });
 
 app.get('/logout', (req, res) => {
   req.session.destroy(() => res.redirect('/login'));
 });
 
-// ---------- Telas protegidas ----------
-app.get('/mapa', (req, res) => res.redirect('/home')); // o mapa agora é a Home
-for (const pagina of ['home', 'salas', 'ginasio', 'biblioteca', 'piscina']) {
-  app.get('/' + pagina, exigirLogin, (req, res) => res.sendFile(view(pagina)));
-}
+app.get('/mapa', exigirLogin, (req, res) => {
+  res.sendFile(path.join(VIEWS_DIR, 'home.html'));
+});
 
-app.use((req, res) => res.status(404).send('Página não encontrada'));
+app.get('/home', exigirLogin, (req, res) => {
+  res.sendFile(path.join(VIEWS_DIR, 'home.html'));
+});
 
-app.listen(PORT, () => console.log(`Rodando em http://localhost:${PORT}`));
+// API: Retorna usuário logado e locais visíveis para o home.html
+app.get('/api/dados', exigirLogin, (req, res) => {
+  const locais = lerJSON(LOCAIS_FILE);
+  const role = req.session.usuario.role;
+  const visiveis = role === 'admin' ? locais : locais.filter(l => l.ativo !== false);
+
+  res.json({
+    usuario: req.session.usuario,
+    locais: visiveis
+  });
+});
+
+// API: Atualizar horários (Professor ou Admin)
+app.post('/api/locais/:id/horario', exigirLogin, exigirProfessorOuAdmin, (req, res) => {
+  const { id } = req.params;
+  const { salaId, chaveSlot, ocupado, materia, professor } = req.body;
+  const locais = lerJSON(LOCAIS_FILE);
+  const local = locais.find(l => l.id === id);
+
+  if (!local) return res.status(404).json({ erro: 'Local não encontrado.' });
+
+  let alvoGrade = null;
+  if (local.tipo === 'bloco' && Array.isArray(local.salas)) {
+    const sala = local.salas.find(s => s.id === salaId);
+    if (!sala) return res.status(404).json({ erro: 'Sala não encontrada.' });
+    if (!sala.grade) sala.grade = {};
+    alvoGrade = sala.grade;
+  } else if (local.tipo === 'grade_esporte') {
+    if (!local.grade) local.grade = {};
+    alvoGrade = local.grade;
+  } else {
+    return res.status(400).json({ erro: 'Este ambiente não possui grade de horários.' });
+  }
+
+  if (ocupado) {
+    alvoGrade[chaveSlot] = {
+      materia: (materia || '').trim() || 'Aula / Reserva',
+      professor: (professor || req.session.usuario.nome).trim(),
+      atualizadoPor: req.session.usuario.usuario
+    };
+  } else {
+    delete alvoGrade[chaveSlot];
+  }
+
+  salvarJSON(LOCAIS_FILE, locais);
+  res.json({ ok: true, local });
+});
+
+// API: Editar informações gerais do local (Somente Admin)
+app.put('/api/locais/:id', exigirLogin, exigirAdmin, (req, res) => {
+  const { id } = req.params;
+  const { nome, descricao, ativo } = req.body;
+  const locais = lerJSON(LOCAIS_FILE);
+  const local = locais.find(l => l.id === id);
+
+  if (!local) return res.status(404).json({ erro: 'Local não encontrado.' });
+
+  if (nome) local.nome = nome.trim();
+  if (typeof descricao === 'string') local.descricao = descricao.trim();
+  if (typeof ativo === 'boolean') local.ativo = ativo;
+
+  salvarJSON(LOCAIS_FILE, locais);
+  res.json({ ok: true, local });
+});
+
+app.listen(PORT, () => {
+  console.log(`Servidor rodando em http://localhost:${PORT}`);
+});
